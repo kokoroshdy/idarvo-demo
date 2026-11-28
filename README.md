@@ -1,4 +1,4 @@
-# BizLink ERP — interactive demo
+# Idarvo ERP — interactive demo
 
 Static, standalone presentation of the ERP workspace. All names, records and amounts are fictional. No API, credentials, database or server code is included.
 

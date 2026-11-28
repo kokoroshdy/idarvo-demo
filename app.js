@@ -5,7 +5,7 @@
   const normalize = value => String(value).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/[\u064b-\u065f]/g, '').trim();
   const number = value => new Intl.NumberFormat('en-US', {maximumFractionDigits:2}).format(value);
   const money = value => `${number(value)} <small>ج.م</small>`;
-  const storageKey = 'bizlink.public-demo.v1';
+  const storageKey = 'idarvo.public-demo.v1';
   const catalog = [
     {id:'PRD-101',name:'حاسب محمول — فئة الأعمال',category:'أجهزة حاسب',stock:24,min:10,price:18500,unit:'قطعة',warehouse:'المخزن الرئيسي'},
     {id:'PRD-102',name:'شاشة مكتبية 24 بوصة',category:'شاشات',stock:42,min:15,price:4200,unit:'قطعة',warehouse:'المخزن الرئيسي'},
@@ -91,7 +91,7 @@
   function search(query) { const result=modules.filter(m=>normalize(m[2]+' '+m[3]).includes(normalize(query)));$('#main').innerHTML=`<div class="page-head"><div><div class="crumb">مساحة العمل / البحث</div><h1>نتائج البحث</h1><p class="page-description">ابحث عن الصفحات والعمليات المتاحة في التجربة.</p></div></div><p class="search-count">${result.length} نتائج عن «${escape(query)}»</p><div class="search-results">${result.length ? result.map(m=>`<a class="card search-result" href="#${m[0]}"><span class="metric-icon">${m[1]}</span><div><h2>${m[2]}</h2><p>${m[3]}</p></div></a>`).join('') : '<div class="card empty"><strong>لا توجد صفحات مطابقة</strong>جرّب: فواتير، مخازن، موظفين أو تقارير.</div>'}</div>`; }
   function route() {
     const hash=location.hash.slice(1)||'dashboard';let [id,query]=hash.split('?');
-    if(window.BizlinkExplorer?.renderHash(location.hash)) { setMenu(false); if ($('#record-dialog').open) $('#record-dialog').close(); return; }
+    if(window.IdarvoExplorer?.renderHash(location.hash)) { setMenu(false); if ($('#record-dialog').open) $('#record-dialog').close(); return; }
     if(id!=='search' && !modules.some(m=>m[0]===id)) { location.replace('#dashboard');return; }
     currentRoute=id;filterText='';filterStatus='';page=1;
     $$('.nav-link').forEach(a=>{const active=a.getAttribute('href')==='#'+id;a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
@@ -99,10 +99,10 @@
     if ($('#record-dialog').open) $('#record-dialog').close();
     if(id==='search') search(new URLSearchParams(query).get('q')||'');
     else ({dashboard,invoices:()=>tablePage('invoices',invoiceRows(),invoiceColumns,overviewMetrics()),inventory,purchases,accounts,employees,payroll,crm,reports})[id]();
-    if(id==='search' && window.BizlinkExplorer) $('#main').insertAdjacentHTML('beforeend',window.BizlinkExplorer.searchAll(new URLSearchParams(query).get('q')||''));
-    if(id==='dashboard' && window.BizlinkCatalog) $('#main').insertAdjacentHTML('afterbegin','<a class="catalog-home-link card" href="#catalog"><span class="metric-icon">▦</span><div><strong>استكشف كل صفحات المشروع</strong><small>'+window.BizlinkCatalog.screens.length+' شاشة ونموذج في ١٢ قسمًا، مع الحقول والإجراءات التجريبية</small></div><b>افتح الدليل ←</b></a>');
-    window.BizlinkNavigation?.sync(location.hash);
-    document.title=`${id==='search'?'البحث':modules.find(m=>m[0]===id)[2]} | BizLink Demo`;
+    if(id==='search' && window.IdarvoExplorer) $('#main').insertAdjacentHTML('beforeend',window.IdarvoExplorer.searchAll(new URLSearchParams(query).get('q')||''));
+    if(id==='dashboard' && window.IdarvoCatalog) $('#main').insertAdjacentHTML('afterbegin','<a class="catalog-home-link card" href="#catalog"><span class="metric-icon">▦</span><div><strong>استكشف كل صفحات المشروع</strong><small>'+window.IdarvoCatalog.screens.length+' شاشة ونموذج في ١٢ قسمًا، مع الحقول والإجراءات التجريبية</small></div><b>افتح الدليل ←</b></a>');
+    window.IdarvoNavigation?.sync(location.hash);
+    document.title=`${id==='search'?'البحث':modules.find(m=>m[0]===id)[2]} | Idarvo Demo`;
     window.scrollTo?.({top:0,behavior:'instant'});entrance($('#main'));
   }
   function $$(q,root=document) { return Array.from(root.querySelectorAll(q)); }
@@ -129,12 +129,12 @@
   }
   function readLines() { return $$('[data-line]',$('#invoice-form')).map(line=>({product:$('[name=product]',line).value,qty:Number($('[name=qty]',line).value),price:Number($('[name=price]',line).value)})); }
   function updateInvoiceTotals() { const lines=readLines();let subtotal=0;$$('[data-line]').forEach((line,i)=>{const value=lines[i].qty*lines[i].price;$('.line-total',line).textContent=number(value);subtotal+=Number.isFinite(value)?value:0;});$('#invoice-totals').innerHTML=`<div><span>الإجمالي قبل الضريبة</span><b>${money(subtotal)}</b></div><div><span>ضريبة توضيحية ١٤٪</span><b>${money(subtotal*.14)}</b></div><div class="grand-total"><span>الإجمالي</span><b>${money(subtotal*1.14)}</b></div>`; }
-  function downloadCsv(rows,columns,name) { const safe=value=>{let s=String(value??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const csv='\uFEFF'+[columns,...rows.map(r=>r.values)].map(r=>r.map(safe).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=url;a.download='bizlink-demo-'+name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('تم تصدير السجلات التجريبية الظاهرة في الفلتر.'); }
+  function downloadCsv(rows,columns,name) { const safe=value=>{let s=String(value??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const csv='\uFEFF'+[columns,...rows.map(r=>r.values)].map(r=>r.map(safe).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=url;a.download='idarvo-demo-'+name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('تم تصدير السجلات التجريبية الظاهرة في الفلتر.'); }
   function report(id) { const target={sales:'invoices',stock:'inventory',financial:'accounts',people:'employees',salaries:'payroll',pipeline:'crm'}[id];if(!target)return;const previous=location.hash;({invoices:()=>tablePage('invoices',invoiceRows(),invoiceColumns,''),inventory,accounts,employees,payroll,crm})[target]();const rows=currentRows,columns=currentColumns;reports();location.hash=previous;const title=reportList.find(r=>r[0]===id)[2];openDialog(title,`<div class="dialog-content"><p class="dialog-note">تقرير توضيحي · ${rows.length} سجلات · جميع المبالغ بالجنيه المصري.</p>${renderTable(rows,columns,true).replace(/<th scope="col">التفاصيل<\/th>/g,'').replace(/<td><button class="row-action"[^]*?<\/button><\/td>/g,'')}</div><div class="dialog-actions"><button class="btn" data-close>إغلاق</button><button class="btn btn-primary" id="report-export">↓ تصدير CSV</button></div>`);$('#report-export').addEventListener('click',()=>downloadCsv(rows,columns,id)); }
   $('#navigation').innerHTML=modules.map(([id,icon,label])=>`<a class="nav-link" href="#${id}"><span class="nav-icon" aria-hidden="true">${icon}</span>${label}<span class="nav-arrow" aria-hidden="true">‹</span></a>`).join('');
   $('#menu-toggle').addEventListener('click',()=>{if(matchMedia('(max-width: 1050px)').matches)setMenu(!document.body.classList.contains('nav-open'));else{const hidden=document.body.classList.toggle('nav-collapsed');$('#menu-toggle').setAttribute('aria-expanded',String(!hidden));}});
   $('#backdrop').addEventListener('click',()=>setMenu(false));
-  window.addEventListener('bizlink:navigate',()=>{if(matchMedia('(max-width: 1050px)').matches){setMenu(false);$('#main').focus();}});
+  window.addEventListener('idarvo:navigate',()=>{if(matchMedia('(max-width: 1050px)').matches){setMenu(false);$('#main').focus();}});
   $('.skip').addEventListener('click',e=>{e.preventDefault();$('#main').focus();$('#main').scrollIntoView?.();});
   window.addEventListener('resize',()=>setMenu(false));
   window.addEventListener('hashchange',route);
@@ -142,7 +142,7 @@
   $('#close-dialog').addEventListener('click',()=>$('#record-dialog').close());
   $('#record-dialog').addEventListener('close',()=>{if(returnFocus?.isConnected)returnFocus.focus();});
   $('#record-dialog').addEventListener('click',e=>{if(e.target!==e.currentTarget)return;const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.currentTarget.close();});
-  $('#reset-demo').addEventListener('click',()=>{openDialog('إعادة ضبط التجربة',`<div class="dialog-content"><p class="reset-note">سيتم مسح الفواتير وسجلات محاكاة الشاشات التي أضفتها في هذه التجربة من متصفحك. ستظل البيانات التجريبية الأساسية متاحة.</p></div><div class="dialog-actions"><button class="btn" data-close>رجوع</button><button class="btn btn-danger" id="confirm-reset">إعادة ضبط البيانات التجريبية</button></div>`);$('#confirm-reset').addEventListener('click',()=>{saved=[];invoices=invoiceSeeds.slice();window.BizlinkExplorer?.reset();try{localStorage.removeItem(storageKey);}catch(_){}$('#record-dialog').close();route();toast('تمت إعادة ضبط التجربة.');});});
+  $('#reset-demo').addEventListener('click',()=>{openDialog('إعادة ضبط التجربة',`<div class="dialog-content"><p class="reset-note">سيتم مسح الفواتير وسجلات محاكاة الشاشات التي أضفتها في هذه التجربة من متصفحك. ستظل البيانات التجريبية الأساسية متاحة.</p></div><div class="dialog-actions"><button class="btn" data-close>رجوع</button><button class="btn btn-danger" id="confirm-reset">إعادة ضبط البيانات التجريبية</button></div>`);$('#confirm-reset').addEventListener('click',()=>{saved=[];invoices=invoiceSeeds.slice();window.IdarvoExplorer?.reset();try{localStorage.removeItem(storageKey);}catch(_){}$('#record-dialog').close();route();toast('تمت إعادة ضبط التجربة.');});});
   let searchTimer;
   $('#global-search').addEventListener('input',e=>{clearTimeout(searchTimer);const q=e.target.value.trim();searchTimer=setTimeout(()=>{location.hash=q?'search?q='+encodeURIComponent(q):'dashboard';},180);});
   $('#global-search').addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(searchTimer);location.hash='search?q='+encodeURIComponent(e.target.value.trim());}});

@@ -1,10 +1,10 @@
 /* Navigation follows the active XML sitemap, including original nesting and order. */
 (() => {
   'use strict';
-  const data=window.BizlinkCatalog?.navigation;if(!data)return;
+  const data=window.IdarvoCatalog?.navigation;if(!data)return;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const norm=s=>String(s).replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[\u064b-\u065f]/g,'').toLowerCase();
-  let installed=false,searching=false,opened=new Set();const storeKey='bizlink.public-demo.navigation.v1';
+  let installed=false,searching=false,opened=new Set();const storeKey='idarvo.public-demo.navigation.v1';
   try{const saved=JSON.parse(localStorage.getItem(storeKey)||'[]');if(Array.isArray(saved))opened=new Set(saved.filter(v=>typeof v==='string'));}catch(_){}
   function save(){try{localStorage.setItem(storeKey,JSON.stringify([...opened]));}catch(_){}}
   function branch(node){const icon=node.icon?`<i class="${esc(node.icon)}" aria-hidden="true"></i>`:'';const label=`${icon}<span>${esc(node.title)}</span>`;
@@ -20,11 +20,11 @@
   }
   function init(){if(installed)return;installed=true;const nav=document.getElementById('navigation');nav.innerHTML=`<label class="menu-search"><i class="fa fa-search" aria-hidden="true"></i><input type="search" id="menu-search" placeholder="ابحث في القائمة…" aria-label="بحث في القائمة"></label><p id="menu-empty" class="page-description" hidden>لا توجد صفحات مطابقة.</p><ul class="project-menu">${data.tree.map(branch).join('')}</ul>`;
     const footer=document.querySelector('.sidebar-foot'),reset=document.getElementById('reset-demo'),catalogLink=document.createElement('a');catalogLink.id='all-screens-link';catalogLink.className='menu-catalog-link';catalogLink.href='#catalog';catalogLink.innerHTML='<i class="fa fa-th-large" aria-hidden="true"></i> دليل كل الشاشات';footer.replaceChildren(catalogLink,...(reset?[reset]:[]));
-    nav.addEventListener('click',event=>{if(event.target.closest('a[data-menu-leaf]'))window.dispatchEvent(new CustomEvent('bizlink:navigate'));const button=event.target.closest('[data-menu-toggle]');if(!button)return;const id=button.dataset.menuToggle,next=button.getAttribute('aria-expanded')!=='true';setOpen(id,next);if(!searching){if(next)opened.add(id);else opened.delete(id);save();}});
+    nav.addEventListener('click',event=>{if(event.target.closest('a[data-menu-leaf]'))window.dispatchEvent(new CustomEvent('idarvo:navigate'));const button=event.target.closest('[data-menu-toggle]');if(!button)return;const id=button.dataset.menuToggle,next=button.getAttribute('aria-expanded')!=='true';setOpen(id,next);if(!searching){if(next)opened.add(id);else opened.delete(id);save();}});
     document.getElementById('menu-search').addEventListener('input',e=>filter(e.target.value));
     nav.addEventListener('keydown',e=>{if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key)||e.target.tagName==='INPUT')return;const items=[...nav.querySelectorAll('a,button')].filter(el=>!el.disabled&&!el.closest('[hidden]'));const index=items.indexOf(document.activeElement);if(index<0)return;e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?items.length-1:(index+(e.key==='ArrowDown'?1:items.length-1))%items.length;items[next]?.focus();});
     window.addEventListener('hashchange',()=>{if(searching){document.getElementById('menu-search').value='';filter('');}sync();});sync();
   }
   function trail(hash=location.hash){const target=hash.split('?')[0];function find(nodes,parents){for(const node of nodes){const chain=parents.concat(node);if(node.href===target)return chain;const match=find(node.children,chain);if(match)return match;}return null;}return find(data.tree,[])||[];}
-  window.BizlinkNavigation={init,sync,trail};
+  window.IdarvoNavigation={init,sync,trail};
 })();
